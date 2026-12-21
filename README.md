@@ -2,7 +2,7 @@
 
 A free Progressive Web App giving Computer Engineering students at the University of Sharjah centralized access to course materials, hosted via Google Drive.
 
-**Live app:** (https://linksforall.netlify.app/)
+**Live app:** https://linksforall.netlify.app
 
 ## Features
 - **Course Drive** — 44 courses across categories (Core, Advanced, Lab, Math, General), with search and filtering
@@ -24,3 +24,13 @@ A free Progressive Web App giving Computer Engineering students at the Universit
 - `index.html` — redirects to `course-hub.html`
 - `manifest.json` — PWA manifest
 - `sw.js` — service worker
+
+## Run it locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. The course links, study plan and pages need no
+setup. The community wall and study plan sync use Firebase Firestore; to use
+your own project, replace the `cfg` object in `course-hub.html`.

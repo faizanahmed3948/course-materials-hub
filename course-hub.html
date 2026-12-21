@@ -1698,61 +1698,6 @@
     });
   });
 
-  /* =====================
-     CONTACT FORM (mailto)
-  ===================== */
-  async function sendMessage() {
-    var name  = document.getElementById('senderName').value.trim();
-    var email = document.getElementById('senderEmail').value.trim();
-    var topic = document.getElementById('msgTopic').value;
-    var body  = document.getElementById('msgBody').value.trim();
-
-    if (!body) { alert('Please write a message before sending.'); return; }
-
-    var btn = document.getElementById('sendBtn');
-    btn.textContent = 'Sending…';
-    btn.disabled = true;
-
-    try {
-      // SETUP: Go to https://formspree.io, create a free form pointed at U22200482@sharjah.ac.ae
-      // Then replace YOUR_FORM_ID below with the ID they give you (e.g. xpwzgkla)
-      var FORMSPREE_ID = 'YOUR_FORM_ID';
-
-      var res = await fetch('https://formspree.io/f/' + FORMSPREE_ID, {
-        method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name:    name || 'Anonymous',
-          email:   email || 'not provided',
-          topic:   topic || 'General',
-          message: body,
-          _subject: '[Course Hub] ' + (topic || 'Message') + (name ? ' from ' + name : '')
-        })
-      });
-
-      if (res.ok) {
-        btn.style.display = 'none';
-        document.getElementById('formSuccess').style.display = 'block';
-        setTimeout(function() {
-          document.getElementById('senderName').value = '';
-          document.getElementById('senderEmail').value = '';
-          document.getElementById('msgTopic').value = '';
-          document.getElementById('msgBody').value = '';
-          btn.style.display = 'flex';
-          btn.textContent = '✉️ Send Message';
-          btn.disabled = false;
-          document.getElementById('formSuccess').style.display = 'none';
-        }, 4000);
-      } else {
-        throw new Error('Failed');
-      }
-    } catch(e) {
-      btn.textContent = '✉️ Send Message';
-      btn.disabled = false;
-      alert('Could not send — please make sure the Formspree ID is configured in the HTML.');
-    }
-  }
-
   // Community Wall powered by Firebase — see script block below
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -1858,7 +1803,7 @@
   var db, COLL = 'wall_comments', LIKED = 'cmhub_liked_v1';
   function getLiked(){ try{ return JSON.parse(localStorage.getItem(LIKED)||'{}'); }catch(e){ return {}; } }
   function setLiked(o){ try{ localStorage.setItem(LIKED,JSON.stringify(o)); }catch(e){} }
-  function initials(n){ var p=n.trim().split(' '); return p.length>=2?(p[0][0]+p[1][0]).toUpperCase():n.slice(0,2).toUpperCase(); }
+  function initials(n){ var p=n.trim().split(/\s+/); return p.length>=2?(p[0][0]+p[1][0]).toUpperCase():n.slice(0,2).toUpperCase(); }
   function aColor(n){ var c=['linear-gradient(135deg,#6c63ff,#38bdf8)','linear-gradient(135deg,#fb7185,#f59e0b)','linear-gradient(135deg,#34d399,#38bdf8)','linear-gradient(135deg,#a78bfa,#fb7185)','linear-gradient(135deg,#fbbf24,#34d399)']; return c[n.charCodeAt(0)%c.length]; }
   function fmtD(ts){ if(!ts)return 'Just now'; var d=ts.toDate?ts.toDate():new Date(ts),s=Math.floor((Date.now()-d)/1000); if(s<60)return 'Just now'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; if(s<604800)return Math.floor(s/86400)+'d ago'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -1867,7 +1812,7 @@
     var w=document.getElementById('commentsWall'), lk=getLiked();
     if(!docs||docs.length===0){ w.innerHTML='<div class="no-comments"><span class="no-icon">💭</span>No comments yet — be the first!</div>'; return; }
     w.innerHTML=docs.map(function(doc){ var c=doc.data(),id=doc.id,il=!!lk[id];
-      return '<div class="comment-card" id="cc_'+id+'"><div class="comment-header"><div class="comment-avatar" style="background:'+aColor(c.name||'A')+'">'+initials(c.name||'??')+'</div><div class="comment-meta"><div class="comment-name">'+esc(c.name||'Anonymous')+'</div><div class="comment-date">'+fmtD(c.timestamp)+'</div></div></div><div class="comment-text">'+esc(c.text)+'</div><div class="comment-hearts'+(il?' liked':'')+'" onclick="spToggleHeart(\''+id+'\','+(c.hearts||0)+','+il+')">♥ <span class="heart-count">'+(c.hearts||0)+'</span></div></div>';
+      return '<div class="comment-card" id="cc_'+id+'"><div class="comment-header"><div class="comment-avatar" style="background:'+aColor(c.name||'A')+'">'+esc(initials(c.name||'??'))+'</div><div class="comment-meta"><div class="comment-name">'+esc(c.name||'Anonymous')+'</div><div class="comment-date">'+fmtD(c.timestamp)+'</div></div></div><div class="comment-text">'+esc(c.text)+'</div><div class="comment-hearts'+(il?' liked':'')+'" onclick="spToggleHeart(\''+id+'\','+(c.hearts||0)+','+il+')">♥ <span class="heart-count">'+(c.hearts||0)+'</span></div></div>';
     }).join('');
   }
 
@@ -1889,12 +1834,6 @@
       .catch(function(){ alert('Post failed — check connection.'); if(btn){btn.disabled=false;btn.textContent='Post →';} });
   };
 
-  var SEEDS=[
-    {name:'Noura · Year 3',text:'جزاك الله خيراً Eng. Ahmed! The DLD tutorials saved my exam 🙏',hearts:14},
-    {name:'Omar S.',text:'Every time I need past papers I end up here. Whoever built this — legend.',hearts:9},
-    {name:'Mariam · CPE Y2',text:'Signals & Systems folder is so well organized. Makes studying bearable!',hearts:7},
-  ];
-
   var cfg={apiKey:"AIzaSyBUbq6wMEtMV81oGS8lVDup_Tq-E2FmeI4",authDomain:"linksforall-3d4d2.firebaseapp.com",projectId:"linksforall-3d4d2",storageBucket:"linksforall-3d4d2.firebasestorage.app",messagingSenderId:"74280124819",appId:"1:74280124819:web:6555dba201865ed2a2a866"};
   if(!firebase.apps.length)firebase.initializeApp(cfg);
   db=firebase.firestore();
@@ -1904,8 +1843,7 @@
   if(w)w.innerHTML='<div class="no-comments"><span class="no-icon">⏳</span>Loading...</div>';
 
   db.collection(COLL).orderBy('timestamp','desc').limit(60).onSnapshot(function(snap){
-    if(snap.empty){ var b=db.batch(); SEEDS.forEach(function(s){b.set(db.collection(COLL).doc(),Object.assign({},s,{timestamp:firebase.firestore.FieldValue.serverTimestamp()}))}); b.commit(); }
-    else renderComments(snap.docs);
+    renderComments(snap.docs);
   },function(err){ console.error(err); if(w)w.innerHTML='<div class="no-comments"><span class="no-icon">⚠️</span>Comments unavailable.</div>'; });
 })();
 </script>

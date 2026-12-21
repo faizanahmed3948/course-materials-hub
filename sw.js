@@ -1,5 +1,5 @@
 // Course Materials Hub — Service Worker
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = 'course-hub-' + CACHE_VERSION;
 
 // Core app shell — always available offline
@@ -17,7 +17,13 @@ const CORE_ASSETS = [
 // Install: pre-cache the app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    // Add files one by one: with addAll(), a single missing file (an icon, for
+    // example) stops the whole service worker, and offline use, from working.
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(CORE_ASSETS.map((file) =>
+        cache.add(file).catch(() => console.warn('Not cached:', file))
+      ))
+    )
   );
   self.skipWaiting();
 });
@@ -55,8 +61,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((networkRes) => {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          if (networkRes.ok) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
           return networkRes;
         })
         .catch(() => caches.match(req).then((cached) => cached || caches.match('./course-hub.html')))
@@ -67,11 +75,13 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         return fetch(req)
           .then((networkRes) => {
-            const clone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            if (networkRes.ok) {
+              const clone = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            }
             return networkRes;
           })
-          .catch(() => caches.match('./course-hub.html'));
+          .catch(() => Response.error());
       })
     );
   } else {
